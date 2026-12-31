@@ -1,5 +1,7 @@
 package br.com.larissakcarvalho.digitalstore.produto;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  * aqui no controller não há nenhuma checagem manual, igual ao desenho que
  * o Spring Security propõe (regra central, rota limpa).
  */
+@Tag(name = "Produtos", description = "Catálogo público e CRUD de admin")
 @RestController
 @RequestMapping("/produtos")
 public class ProdutoController {
@@ -45,6 +48,7 @@ public class ProdutoController {
      * do JavaScript com outra roupa: transforma cada entidade no DTO público
      * sem alterar a lista original.
      */
+    @Operation(summary = "Lista o catálogo (público)")
     @GetMapping
     public List<ProdutoResposta> listar() {
         return service.listar().stream()
@@ -60,6 +64,7 @@ public class ProdutoController {
      * sozinho. Id que não existe vira {@link ProdutoNaoEncontradoException} no
      * serviço e o tratador de erros traduz pra 404.
      */
+    @Operation(summary = "Detalha um produto (público)")
     @GetMapping("/{id}")
     public ProdutoResposta detalhar(@PathVariable Long id) {
         return ProdutoResposta.de(service.detalhar(id));
@@ -75,6 +80,7 @@ public class ProdutoController {
      * apontando pra URL do produto novo — o {@code ResponseEntity} é quem
      * deixa controlar status e cabeçalho, em vez de devolver só o corpo.
      */
+    @Operation(summary = "Cria produto (admin)")
     @PostMapping
     public ResponseEntity<ProdutoResposta> criar(@Valid @RequestBody ProdutoRequisicao dados) {
         Produto criado = service.criar(dados);
@@ -86,6 +92,7 @@ public class ProdutoController {
      * PUT /produtos/{id} — admin edita um produto (substituição inteira).
      * Id inexistente vira 404 no serviço; slug de outro produto, 409.
      */
+    @Operation(summary = "Edita produto (admin)")
     @PutMapping("/{id}")
     public ProdutoResposta atualizar(@PathVariable Long id,
             @Valid @RequestBody ProdutoRequisicao dados) {
@@ -96,6 +103,7 @@ public class ProdutoController {
      * DELETE /produtos/{id} — admin exclui um produto.
      * Sucesso é 204 No Content: deu certo e não há corpo pra devolver.
      */
+    @Operation(summary = "Exclui produto (admin)")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         service.excluir(id);

@@ -1,5 +1,7 @@
 package br.com.larissakcarvalho.digitalstore.usuario;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * nas próximas chamadas. DTOs são records aninhados aqui porque só servem a
  * este controller; validação declarativa igual à do CRUD de produtos.
  */
+@Tag(name = "Autenticação", description = "Cadastro e login com JWT")
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -50,6 +53,7 @@ public class AuthController {
     public record TokenResposta(String token) {
     }
 
+    @Operation(summary = "Cadastra cliente e devolve o token")
     @PostMapping("/cadastro")
     public ResponseEntity<TokenResposta> cadastrar(
             @Valid @RequestBody CadastroRequisicao dados) {
@@ -57,6 +61,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(new TokenResposta(token));
     }
 
+    @Operation(summary = "Login: devolve o token da sessão")
     @PostMapping("/login")
     public TokenResposta entrar(@Valid @RequestBody LoginRequisicao dados) {
         return new TokenResposta(service.entrar(dados.email(), dados.senha()));

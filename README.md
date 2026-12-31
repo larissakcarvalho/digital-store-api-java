@@ -11,7 +11,7 @@ cabeça fresca — e provar a stack com projeto publicado, não com certificado.
 
 ## Estado atual
 
-Em construção, etapa de login com JWT concluída:
+Etapa Java concluída — API completa no escopo combinado:
 
 - `GET /produtos` — lista o catálogo na ordem de cadastro.
 - `GET /produtos/{id}` — detalha um produto; id inexistente devolve 404 em
@@ -34,8 +34,13 @@ Em construção, etapa de login com JWT concluída:
   (`DB_URL`/`DB_USERNAME`/`DB_PASSWORD`, ver `.env.example`).
 - Na primeira subida, com a tabela vazia, o catálogo é semeado com os mesmos
   8 produtos de exemplo da loja em Node. Banco populado nunca é sobrescrito.
-- Testes de rota com MockMvc contra H2 em memória: `mvn test` roda sem MySQL
-  instalado e prova a persistência junto.
+- **Documentação Swagger/OpenAPI** gerada do código (springdoc): interface em
+  `/swagger-ui.html` (com botão Authorize pro JWT) e contrato em
+  `/v3/api-docs`.
+- Testes de rota com MockMvc contra H2 em memória (catálogo, CRUD com token
+  de admin, cadastro/login e a porta fechada pra cliente e anônimo) e testes
+  unitários do serviço com Mockito: `mvn test` roda sem MySQL instalado e
+  prova a persistência junto.
 
 ## Como rodar
 
@@ -48,6 +53,7 @@ export ADMIN_EMAIL="voce@exemplo.com" ADMIN_SENHA="sua-senha-de-admin"
 mvn spring-boot:run   # sobe a API em http://localhost:8080
 mvn test              # roda a suíte (JUnit 5 + MockMvc + H2, sem MySQL)
 mvn package           # gera o .jar executável em target/
+# documentação interativa: http://localhost:8080/swagger-ui.html
 ```
 
 ```bash
@@ -71,7 +77,8 @@ src/main/java/br/com/larissakcarvalho/digitalstore/
 ├── config/
 │   ├── TratadorDeErros.java       # erro de domínio → resposta HTTP
 │   ├── SemeadorDeProdutos.java    # seed dos 8 produtos (só com tabela vazia)
-│   └── SemeadorDeAdmin.java       # admin inicial via ADMIN_EMAIL/ADMIN_SENHA
+│   ├── SemeadorDeAdmin.java       # admin inicial via ADMIN_EMAIL/ADMIN_SENHA
+│   └── ConfiguracaoOpenApi.java   # Swagger/OpenAPI com bearerAuth
 ├── seguranca/
 │   ├── ConfiguracaoDeSeguranca.java  # regras da porta: público × admin
 │   ├── FiltroDeAutenticacao.java     # Bearer token → pessoa logada
@@ -119,6 +126,7 @@ JavaScript/TypeScript.
 | `produto.update(...)` + `save` | Dirty checking do Hibernate | Entidade gerenciada grava sozinha no commit da transação |
 | Middleware `auth`/`admin` por rota | Spring Security central (`SecurityFilterChain`) | Regra da porta num lugar só, conferida pelo framework |
 | `jsonwebtoken` + `bcryptjs` | JJWT + BCrypt do Spring Security | Mesmo JWT HS256, mesmo hash de senha |
+| swagger-jsdoc + comentários mágicos | springdoc gerando do código | Rota nova entra na documentação sozinha |
 | `node src/server.js` | `mvn spring-boot:run` / `java -jar` | Servidor embutido: um arquivo só pra rodar |
 
 O que transfere sem mudar: HTTP/REST, SQL/MySQL, Git, testes e a arquitetura
@@ -134,11 +142,12 @@ objetos levada a sério e o ecossistema Spring.
    e DTOs de entrada, espelhando o que a API em Node já faz.~~ ✅
 3. ~~**Login e cadastro com JWT** — Spring Security no nível básico, com papel
    de admin protegendo as rotas de escrita, igual à loja atual.~~ ✅
-4. **Documentação e testes** — Swagger/OpenAPI, testes unitários do serviço e
-   de integração das rotas.
+4. ~~**Documentação e testes** — Swagger/OpenAPI, testes unitários do serviço e
+   de integração das rotas.~~ ✅
 5. **Front em Angular** consumindo esta API (repositório separado), fechando o
    par Java + Angular num projeto só. Depois, a mesma API em .NET pra comparar
-   os dois backends com o mesmo contrato.
+   os dois backends com o mesmo contrato. (Etapa seguinte do plano de estudos —
+   começa quando a autora decidir.)
 
 Fora do escopo, igual à loja atual: pedidos e pagamentos reais não são
 declarados lá e não entram aqui pra inflar a entrega.

@@ -23,7 +23,7 @@
 
     <groupId>br.com.larissakcarvalho</groupId>
     <artifactId>digital-store-api-java</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0</version>
     <name>digital-store-api-java</name>
     <description>API da Digital Store refeita em Java e Spring Boot</description>
 
@@ -92,6 +92,15 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>0.12.6</version>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Swagger/OpenAPI (springdoc): documentação gerada do código em
+             /swagger-ui.html, contrato em /v3/api-docs. Papel do
+             swagger-jsdoc + swagger-ui-express na API em Node. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.7.0</version>
         </dependency>
 
         <!-- H2 só nos testes: banco em memória pra suíte rodar sem MySQL
