@@ -1,7 +1,7 @@
 # Digital Store API — Java / Spring Boot
 
 A API da [Digital Store](https://frontend-projeto-scne.vercel.app) refeita em
-**Java 21 + Spring Boot 3**, do zero, como projeto de aprendizado e portfólio.
+**Java 21 + Spring Boot 4**, do zero, como projeto de aprendizado e portfólio.
 
 A loja atual continua no ar com a API em Node/Express
 ([digital-store-api](https://github.com/larissakcarvalho/digital-store-api));
@@ -36,7 +36,16 @@ Etapa Java concluída — API completa no escopo combinado:
   8 produtos de exemplo da loja em Node. Banco populado nunca é sobrescrito.
 - **Documentação Swagger/OpenAPI** gerada do código (springdoc): interface em
   `/swagger-ui.html` (com botão Authorize pro JWT) e contrato em
-  `/v3/api-docs`.
+  `/v3/api-docs`. `SWAGGER_ENABLED=false` fecha a documentação.
+- **Endurecimento de autenticação**: limite de tentativas em
+  `/auth/cadastro|login` (por IP e, no login, por conta — 429 com
+  `Retry-After`), senha de 8 a 72 bytes (teto do BCrypt), login com tempo
+  equalizado para e-mail inexistente e validade do JWT com teto de 7 dias.
+- **CORS por allowlist** (`CORS_ORIGENS`, separadas por vírgula; padrão só o
+  front local `http://localhost:4200`) e **perfil de produção**
+  (`SPRING_PROFILES_ACTIVE=prod`: `ddl-auto=validate`, sem SQL no log, banco
+  só por variável de ambiente e Swagger fechado por padrão). O MySQL do
+  `docker-compose.yml` escuta só em `127.0.0.1`.
 - Testes de rota com MockMvc contra H2 em memória (catálogo, CRUD com token
   de admin, cadastro/login e a porta fechada pra cliente e anônimo) e testes
   unitários do serviço com Mockito: `mvn test` roda sem MySQL instalado e

@@ -37,6 +37,13 @@ public class ServicoDeToken {
                     "JWT_SECRET precisa ter pelo menos 32 caracteres (defina a variável de ambiente)");
         }
         this.chave = Keys.hmacShaKeyFor(segredo.getBytes(StandardCharsets.UTF_8));
+        // Teto de validade: valor absurdo na variável viraria token quase
+        // eterno (e o cálculo em milissegundos transbordaria). 1h a 7 dias,
+        // igual ao teto da API em Node; fora disso a aplicação não sobe.
+        if (validadeHoras < 1 || validadeHoras > 7 * 24) {
+            throw new IllegalStateException(
+                    "JWT_VALIDADE_HORAS precisa ficar entre 1 e 168 (7 dias)");
+        }
         this.validadeMillis = validadeHoras * 60 * 60 * 1000;
     }
 

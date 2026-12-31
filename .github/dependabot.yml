@@ -1,0 +1,12 @@
+# Atualizações de dependência propostas em PR semanal (Maven e Actions):
+# quem decide mergear é a dona do repo, nada entra sozinho.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

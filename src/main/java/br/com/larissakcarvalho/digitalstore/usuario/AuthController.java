@@ -33,20 +33,34 @@ public class AuthController {
         this.service = service;
     }
 
-    /** Dados do cadastro. Senha com mínimo de 6, igual à loja atual. */
+    /**
+     * Dados do cadastro. Senha de 8 a 72 caracteres: o BCrypt ignora o que
+     * passa de 72 bytes, então aceitar mais daria falsa sensação de senha
+     * mais forte (o teto em bytes é conferido no serviço, porque acento
+     * ocupa 2 bytes). Nome/e-mail com teto para estouro virar 400, não
+     * erro de banco.
+     */
     public record CadastroRequisicao(
-            @NotBlank(message = "nome é obrigatório") String nome,
+            @NotBlank(message = "nome é obrigatório")
+            @Size(max = 120, message = "nome deve ter no máximo 120 caracteres") String nome,
             @NotBlank(message = "e-mail é obrigatório")
-            @Email(message = "e-mail inválido") String email,
+            @Email(message = "e-mail inválido")
+            @Size(max = 255, message = "e-mail deve ter no máximo 255 caracteres") String email,
             @NotBlank(message = "senha é obrigatória")
-            @Size(min = 6, message = "senha precisa de pelo menos 6 caracteres") String senha) {
+            @Size(min = 8, max = 72,
+                    message = "senha precisa ter de 8 a 72 caracteres") String senha) {
     }
 
     /** Dados do login. */
     public record LoginRequisicao(
             @NotBlank(message = "e-mail é obrigatório")
-            @Email(message = "e-mail inválido") String email,
-            @NotBlank(message = "senha é obrigatória") String senha) {
+            @Email(message = "e-mail inválido")
+            @Size(max = 255, message = "e-mail deve ter no máximo 255 caracteres") String email,
+            // Sem mínimo no login (senha antiga curta ainda entra), mas com
+            // o mesmo teto de 72: acima disso nunca é a senha cadastrada e
+            // nem vale gastar o BCrypt conferindo.
+            @NotBlank(message = "senha é obrigatória")
+            @Size(max = 72, message = "senha deve ter no máximo 72 caracteres") String senha) {
     }
 
     /** Resposta única das duas rotas: o JWT da sessão. */

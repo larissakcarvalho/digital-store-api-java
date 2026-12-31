@@ -51,19 +51,19 @@ public class SemeadorDeProdutos implements CommandLineRunner {
                 new Produto("Tênis Urban Classic", "tenis-urban-classic",
                         "O clássico que acompanha qualquer caminho.",
                         new BigDecimal("399.90"), new BigDecimal("299.90"), 20,
-                        "/produc-image-4.jpeg", List.of("38", "39", "40", "41", "42", "43")),
+                        "https://frontend-projeto-scne.vercel.app/produc-image-4.jpeg", List.of("38", "39", "40", "41", "42", "43")),
                 new Produto("Tênis Runner Pro", "tenis-runner-pro",
                         "Leveza e resposta a cada passo.",
                         new BigDecimal("529.90"), new BigDecimal("449.90"), 18,
-                        "/home-slide-8.jpeg", List.of("37", "38", "39", "40", "41", "42")),
+                        "https://frontend-projeto-scne.vercel.app/home-slide-8.jpeg", List.of("37", "38", "39", "40", "41", "42")),
                 new Produto("Tênis Street Low", "tenis-street-low",
                         "Design urbano para qualquer ocasião.",
                         new BigDecimal("329.90"), BigDecimal.ZERO, 12,
-                        "/produc-image-2.jpeg", List.of("38", "39", "40", "41", "42", "43")),
+                        "https://frontend-projeto-scne.vercel.app/produc-image-2.jpeg", List.of("38", "39", "40", "41", "42", "43")),
                 new Produto("Tênis Air Motion", "tenis-air-motion",
                         "Amortecimento macio para ir mais longe.",
                         new BigDecimal("449.90"), new BigDecimal("379.90"), 15,
-                        "/produc-image-5.jpeg", List.of("37", "38", "39", "40", "41", "42")),
+                        "https://frontend-projeto-scne.vercel.app/produc-image-5.jpeg", List.of("37", "38", "39", "40", "41", "42")),
                 new Produto("Camiseta Essential", "camiseta-essential",
                         "Toque macio e caimento confortável.",
                         new BigDecimal("119.90"), new BigDecimal("89.90"), 30,
@@ -82,6 +82,6 @@ public class SemeadorDeProdutos implements CommandLineRunner {
                 new Produto("Tênis Court Retro", "tenis-court-retro",
                         "Silhueta retrô com conforto de hoje.",
                         new BigDecimal("349.90"), BigDecimal.ZERO, 14,
-                        "/produc-image-1.jpeg", List.of("38", "39", "40", "41", "42", "43")));
+                        "https://frontend-projeto-scne.vercel.app/produc-image-1.jpeg", List.of("38", "39", "40", "41", "42", "43")));
     }
 }

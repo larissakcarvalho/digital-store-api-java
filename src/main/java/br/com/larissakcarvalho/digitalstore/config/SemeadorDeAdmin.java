@@ -40,10 +40,24 @@ public class SemeadorDeAdmin implements CommandLineRunner {
         if (adminEmail.isBlank() || adminSenha.isBlank()) {
             return;
         }
-        String email = adminEmail.trim().toLowerCase();
-        if (!usuarios.existsByEmail(email)) {
-            usuarios.save(new Usuario("Admin", email,
-                    codificadorDeSenha.encode(adminSenha), Papel.ADMIN));
+        // Senha do admin segue a mesma política do cadastro (8 a 72
+        // bytes): variável fraca não vira admin com senha fraca.
+        if (adminSenha.length() < 8
+                || adminSenha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException(
+                    "ADMIN_SENHA precisa ter de 8 a 72 bytes");
         }
+        String email = adminEmail.trim().toLowerCase();
+        // Se a conta já existe (ex.: cadastro público antes da primeira
+        // subida com as variáveis), promove a ADMIN em vez de pular e
+        // ninguém virar admin. A senha gravada não é trocada aqui: trocar
+        // ADMIN_SENHA depois não redefine a senha da conta existente.
+        usuarios.findByEmail(email).ifPresentOrElse(existente -> {
+            if (existente.getPapel() != Papel.ADMIN) {
+                existente.setPapel(Papel.ADMIN);
+                usuarios.save(existente);
+            }
+        }, () -> usuarios.save(new Usuario("Admin", email,
+                codificadorDeSenha.encode(adminSenha), Papel.ADMIN)));
     }
 }
