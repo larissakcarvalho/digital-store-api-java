@@ -31,6 +31,9 @@ import org.springframework.test.web.servlet.MockMvc;
  * desfeita (rollback) no fim. É o que permite testar criar/editar/excluir sem
  * um teste sujar o catálogo do outro — todo mundo enxerga os mesmos 8
  * produtos semeados, independente da ordem de execução.
+ *
+ * <p>Escrita exige token de admin (etapa de JWT): cada teste de CRUD faz
+ * login de verdade com o admin de teste antes de chamar a rota.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -53,6 +56,22 @@ class ProdutoControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    /**
+     * Token do admin de teste (semeado por app.admin.* nas propriedades de
+     * teste). Desde a etapa de JWT, escrita sem token de admin é barrada —
+     * então os testes de CRUD entram pela porta da frente: login de verdade.
+     */
+    private String tokenAdmin() throws Exception {
+        String resposta = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@teste.local\","
+                                + "\"senha\":\"senha-do-admin-de-teste\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        // Extrai o token do JSON {"token":"..."} sem biblioteca nova.
+        return resposta.split("\"")[3];
+    }
 
     @Test
     void listarDevolveOsOitoProdutosDeExemplo() throws Exception {
@@ -84,7 +103,7 @@ class ProdutoControllerTest {
 
     @Test
     void criarDevolve201ComLocationEProdutoNoCorpo() throws Exception {
-        mockMvc.perform(post("/produtos")
+        mockMvc.perform(post("/produtos").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(PRODUTO_NOVO))
                 .andExpect(status().isCreated())
@@ -98,7 +117,7 @@ class ProdutoControllerTest {
     void criarComSlugRepetidoDevolve409() throws Exception {
         // tenis-urban-classic já existe no seed: slug único barra com conflito.
         String repetido = PRODUTO_NOVO.replace("bone-trucker", "tenis-urban-classic");
-        mockMvc.perform(post("/produtos")
+        mockMvc.perform(post("/produtos").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(repetido))
                 .andExpect(status().isConflict())
@@ -119,7 +138,7 @@ class ProdutoControllerTest {
                   "estoque": -1
                 }
                 """;
-        mockMvc.perform(post("/produtos")
+        mockMvc.perform(post("/produtos").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalido))
                 .andExpect(status().isBadRequest())
@@ -134,7 +153,7 @@ class ProdutoControllerTest {
     void criarComDescontoMaiorQuePrecoDevolve400() throws Exception {
         // Campo a campo está tudo válido; quem barra é a regra cruzada do serviço.
         String descontoErrado = PRODUTO_NOVO.replace("59.90", "99.90");
-        mockMvc.perform(post("/produtos")
+        mockMvc.perform(post("/produtos").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(descontoErrado))
                 .andExpect(status().isBadRequest())
@@ -156,7 +175,7 @@ class ProdutoControllerTest {
                   "tamanhos": ["40", "41", "42"]
                 }
                 """;
-        mockMvc.perform(put("/produtos/1")
+        mockMvc.perform(put("/produtos/1").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(edicao))
                 .andExpect(status().isOk())
@@ -169,7 +188,7 @@ class ProdutoControllerTest {
     @Test
     void atualizarTomandoSlugDeOutroDevolve409() throws Exception {
         String edicao = PRODUTO_NOVO.replace("bone-trucker", "tenis-runner-pro");
-        mockMvc.perform(put("/produtos/1")
+        mockMvc.perform(put("/produtos/1").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(edicao))
                 .andExpect(status().isConflict())
@@ -179,7 +198,7 @@ class ProdutoControllerTest {
 
     @Test
     void atualizarIdInexistenteDevolve404() throws Exception {
-        mockMvc.perform(put("/produtos/999")
+        mockMvc.perform(put("/produtos/999").header("Authorization", "Bearer " + tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(PRODUTO_NOVO))
                 .andExpect(status().isNotFound());
@@ -187,7 +206,7 @@ class ProdutoControllerTest {
 
     @Test
     void excluirDevolve204ESomeDoCatalogo() throws Exception {
-        mockMvc.perform(delete("/produtos/1"))
+        mockMvc.perform(delete("/produtos/1").header("Authorization", "Bearer " + tokenAdmin()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/produtos/1"))
                 .andExpect(status().isNotFound());
@@ -195,7 +214,7 @@ class ProdutoControllerTest {
 
     @Test
     void excluirIdInexistenteDevolve404() throws Exception {
-        mockMvc.perform(delete("/produtos/999"))
+        mockMvc.perform(delete("/produtos/999").header("Authorization", "Bearer " + tokenAdmin()))
                 .andExpect(status().isNotFound());
     }
 }

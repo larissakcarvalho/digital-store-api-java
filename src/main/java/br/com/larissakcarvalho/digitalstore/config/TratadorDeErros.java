@@ -3,12 +3,14 @@ package br.com.larissakcarvalho.digitalstore.config;
 import br.com.larissakcarvalho.digitalstore.produto.DadosInvalidosException;
 import br.com.larissakcarvalho.digitalstore.produto.ProdutoNaoEncontradoException;
 import br.com.larissakcarvalho.digitalstore.produto.SlugDuplicadoException;
+import br.com.larissakcarvalho.digitalstore.usuario.EmailDuplicadoException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -68,6 +70,27 @@ public class TratadorDeErros {
                 "Os dados conflitam com um registro existente (slug único).",
                 LocalDateTime.now());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
+    /** E-mail já cadastrado é conflito, igual ao slug repetido: 409. */
+    @ExceptionHandler(EmailDuplicadoException.class)
+    public ResponseEntity<ErroResposta> tratarEmailDuplicado(
+            EmailDuplicadoException excecao) {
+        ErroResposta corpo = new ErroResposta(
+                HttpStatus.CONFLICT.value(), excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
+    /**
+     * Login recusado é 401, com a mensagem genérica do serviço — nunca
+     * revela se o problema foi o e-mail ou a senha.
+     */
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErroResposta> tratarCredenciaisInvalidas(
+            BadCredentialsException excecao) {
+        ErroResposta corpo = new ErroResposta(
+                HttpStatus.UNAUTHORIZED.value(), excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(corpo);
     }
 
     /** Regra de negócio cruzada (desconto >= preço) é dado inválido: 400. */

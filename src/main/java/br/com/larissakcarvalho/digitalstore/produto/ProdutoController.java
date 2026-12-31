@@ -22,9 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code res.json(...)}: você devolve o objeto e o Jackson serializa.
  * {@code @RequestMapping("/produtos")} fixa o prefixo de todas as rotas daqui.
  *
- * <p>Leitura é vitrine pública; escrita (POST/PUT/DELETE) é o CRUD de admin.
- * Nesta etapa as rotas de escrita ainda estão abertas — quem fecha a porta é
- * o login com JWT e papel de admin da próxima etapa, igual à loja em Node.
+ * <p>Leitura é vitrine pública; escrita (POST/PUT/DELETE) é o CRUD de admin,
+ * fechado por login com JWT e papel ADMIN na configuração de segurança —
+ * aqui no controller não há nenhuma checagem manual, igual ao desenho que
+ * o Spring Security propõe (regra central, rota limpa).
  */
 @RestController
 @RequestMapping("/produtos")

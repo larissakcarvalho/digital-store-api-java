@@ -11,7 +11,7 @@ cabeça fresca — e provar a stack com projeto publicado, não com certificado.
 
 ## Estado atual
 
-Em construção, etapa de CRUD de admin concluída:
+Em construção, etapa de login com JWT concluída:
 
 - `GET /produtos` — lista o catálogo na ordem de cadastro.
 - `GET /produtos/{id}` — detalha um produto; id inexistente devolve 404 em
@@ -20,9 +20,14 @@ Em construção, etapa de CRUD de admin concluída:
   (substituição inteira) e `DELETE /produtos/{id}` (204). Entrada por DTO
   próprio (`ProdutoRequisicao`) com validação declarativa (`@Valid`): dado
   inválido devolve 400 com o mapa campo → problema; slug repetido devolve 409;
-  desconto maior ou igual ao preço devolve 400 pela regra do serviço. As rotas
-  de escrita ainda estão abertas — quem fecha é o login com JWT da próxima
-  etapa.
+  desconto maior ou igual ao preço devolve 400 pela regra do serviço.
+- **Login e cadastro com JWT** (Spring Security): `POST /auth/cadastro` e
+  `POST /auth/login` devolvem `{ "token": "..." }`; senha guardada com
+  BCrypt; cadastro público só cria cliente; o admin inicial nasce de
+  `ADMIN_EMAIL`/`ADMIN_SENHA` na primeira subida; escrita no catálogo exige
+  token com papel ADMIN — sem token ou com token de cliente, 403. O segredo
+  que assina os tokens vem de `JWT_SECRET` (32+ caracteres); sem ele, a
+  aplicação não sobe.
 - **Persistência de verdade**: `Produto` é `@Entity` (tabela `produtos`, grade
   em `produto_tamanhos`), o repositório é um `JpaRepository` do Spring Data e
   o banco é **MySQL**, configurado por variáveis de ambiente
@@ -38,6 +43,8 @@ Pré-requisitos: **JDK 21**, **Maven 3.9+** e **Docker** (pro MySQL local).
 
 ```bash
 docker compose up -d  # sobe o MySQL com as credenciais padrão de dev
+export JWT_SECRET="um-segredo-seu-com-pelo-menos-32-caracteres"
+export ADMIN_EMAIL="voce@exemplo.com" ADMIN_SENHA="sua-senha-de-admin"
 mvn spring-boot:run   # sobe a API em http://localhost:8080
 mvn test              # roda a suíte (JUnit 5 + MockMvc + H2, sem MySQL)
 mvn package           # gera o .jar executável em target/
@@ -46,7 +53,12 @@ mvn package           # gera o .jar executável em target/
 ```bash
 curl http://localhost:8080/produtos
 curl http://localhost:8080/produtos/2
-curl -X POST http://localhost:8080/produtos -H 'Content-Type: application/json' -d '{
+# login do admin devolve o token; escrita no catálogo exige esse token
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"voce@exemplo.com","senha":"sua-senha-de-admin"}' | cut -d'"' -f4)
+curl -X POST http://localhost:8080/produtos \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d '{
   "nome": "Boné Trucker", "slug": "bone-trucker", "preco": 79.90,
   "precoComDesconto": 59.90, "estoque": 25, "tamanhos": ["U"] }'
 ```
@@ -58,7 +70,17 @@ src/main/java/br/com/larissakcarvalho/digitalstore/
 ├── DigitalStoreApplication.java   # ponto de entrada (o server.js daqui)
 ├── config/
 │   ├── TratadorDeErros.java       # erro de domínio → resposta HTTP
-│   └── SemeadorDeProdutos.java    # seed dos 8 produtos (só com tabela vazia)
+│   ├── SemeadorDeProdutos.java    # seed dos 8 produtos (só com tabela vazia)
+│   └── SemeadorDeAdmin.java       # admin inicial via ADMIN_EMAIL/ADMIN_SENHA
+├── seguranca/
+│   ├── ConfiguracaoDeSeguranca.java  # regras da porta: público × admin
+│   ├── FiltroDeAutenticacao.java     # Bearer token → pessoa logada
+│   └── ServicoDeToken.java           # assina/confere o JWT (JJWT)
+├── usuario/
+│   ├── Usuario.java / Papel.java  # entidade + CLIENTE/ADMIN
+│   ├── UsuarioRepository.java     # findByEmail pelo nome do método
+│   ├── UsuarioService.java        # cadastro (só cliente) e login
+│   └── AuthController.java        # POST /auth/cadastro e /auth/login
 └── produto/
     ├── Produto.java               # entidade JPA (@Entity → tabela produtos)
     ├── ProdutoRepository.java     # interface JpaRepository (Spring Data)
@@ -95,6 +117,8 @@ JavaScript/TypeScript.
 | Schema Zod/Joi no `req.body` | `@Valid` + anotações no DTO | Validação colada no campo; 400 lista todos os erros |
 | `findOne` pra checar duplicado | `existsBySlug` / constraint única | Conferência no serviço (409 claro) + banco como última defesa |
 | `produto.update(...)` + `save` | Dirty checking do Hibernate | Entidade gerenciada grava sozinha no commit da transação |
+| Middleware `auth`/`admin` por rota | Spring Security central (`SecurityFilterChain`) | Regra da porta num lugar só, conferida pelo framework |
+| `jsonwebtoken` + `bcryptjs` | JJWT + BCrypt do Spring Security | Mesmo JWT HS256, mesmo hash de senha |
 | `node src/server.js` | `mvn spring-boot:run` / `java -jar` | Servidor embutido: um arquivo só pra rodar |
 
 O que transfere sem mudar: HTTP/REST, SQL/MySQL, Git, testes e a arquitetura
@@ -108,8 +132,8 @@ objetos levada a sério e o ecossistema Spring.
    banco.~~ ✅
 2. ~~**CRUD de admin** — criar/editar/excluir produtos com validação (`@Valid`)
    e DTOs de entrada, espelhando o que a API em Node já faz.~~ ✅
-3. **Login e cadastro com JWT** — Spring Security no nível básico, com papel
-   de admin protegendo as rotas de escrita, igual à loja atual.
+3. ~~**Login e cadastro com JWT** — Spring Security no nível básico, com papel
+   de admin protegendo as rotas de escrita, igual à loja atual.~~ ✅
 4. **Documentação e testes** — Swagger/OpenAPI, testes unitários do serviço e
    de integração das rotas.
 5. **Front em Angular** consumindo esta API (repositório separado), fechando o
