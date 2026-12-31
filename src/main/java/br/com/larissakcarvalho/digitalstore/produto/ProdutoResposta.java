@@ -11,6 +11,10 @@ import java.util.List;
  * aparece na vitrine por acidente. No Node isso costuma ser um objeto montado
  * na mão no controller; aqui é um tipo com nome, e o Jackson (a biblioteca de
  * JSON do Spring) converte record → JSON sozinho, campo a campo.
+ *
+ * <p>Record continua perfeito aqui: DTO nasce completo, é imutável e só
+ * transporta dado. Quem não podia ser record era a entidade, que o JPA
+ * precisa montar aos poucos ao ler do banco.
  */
 public record ProdutoResposta(
         Long id,
@@ -27,15 +31,15 @@ public record ProdutoResposta(
     /** Converte a entidade pro formato público da API. */
     public static ProdutoResposta de(Produto produto) {
         return new ProdutoResposta(
-                produto.id(),
-                produto.nome(),
-                produto.slug(),
-                produto.descricao(),
-                produto.preco(),
-                produto.precoComDesconto(),
+                produto.getId(),
+                produto.getNome(),
+                produto.getSlug(),
+                produto.getDescricao(),
+                produto.getPreco(),
+                produto.getPrecoComDesconto(),
                 produto.emPromocao(),
-                produto.estoque(),
-                produto.imagem(),
-                produto.tamanhos());
+                produto.getEstoque(),
+                produto.getImagem(),
+                produto.getTamanhos());
     }
 }

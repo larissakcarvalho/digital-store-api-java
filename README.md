@@ -11,21 +11,28 @@ cabeça fresca — e provar a stack com projeto publicado, não com certificado.
 
 ## Estado atual
 
-Esqueleto inicial, em construção:
+Em construção, etapa de persistência concluída:
 
-- `GET /produtos` — lista os 8 produtos de exemplo do catálogo.
+- `GET /produtos` — lista o catálogo na ordem de cadastro.
 - `GET /produtos/{id}` — detalha um produto; id inexistente devolve 404 em
   formato padronizado.
-- Dados em memória por enquanto (repositório semeado), testes de rota com
-  MockMvc.
+- **Persistência de verdade**: `Produto` é `@Entity` (tabela `produtos`, grade
+  em `produto_tamanhos`), o repositório é um `JpaRepository` do Spring Data e
+  o banco é **MySQL**, configurado por variáveis de ambiente
+  (`DB_URL`/`DB_USERNAME`/`DB_PASSWORD`, ver `.env.example`).
+- Na primeira subida, com a tabela vazia, o catálogo é semeado com os mesmos
+  8 produtos de exemplo da loja em Node. Banco populado nunca é sobrescrito.
+- Testes de rota com MockMvc contra H2 em memória: `mvn test` roda sem MySQL
+  instalado e prova a persistência junto.
 
 ## Como rodar
 
-Pré-requisitos: **JDK 21** e **Maven 3.9+**.
+Pré-requisitos: **JDK 21**, **Maven 3.9+** e **Docker** (pro MySQL local).
 
 ```bash
+docker compose up -d  # sobe o MySQL com as credenciais padrão de dev
 mvn spring-boot:run   # sobe a API em http://localhost:8080
-mvn test              # roda a suíte (JUnit 5 + MockMvc)
+mvn test              # roda a suíte (JUnit 5 + MockMvc + H2, sem MySQL)
 mvn package           # gera o .jar executável em target/
 ```
 
@@ -40,10 +47,11 @@ curl http://localhost:8080/produtos/2
 src/main/java/br/com/larissakcarvalho/digitalstore/
 ├── DigitalStoreApplication.java   # ponto de entrada (o server.js daqui)
 ├── config/
-│   └── TratadorDeErros.java       # erro de domínio → resposta HTTP
+│   ├── TratadorDeErros.java       # erro de domínio → resposta HTTP
+│   └── SemeadorDeProdutos.java    # seed dos 8 produtos (só com tabela vazia)
 └── produto/
-    ├── Produto.java               # entidade (record imutável)
-    ├── ProdutoRepository.java     # de onde o dado vem (hoje: memória)
+    ├── Produto.java               # entidade JPA (@Entity → tabela produtos)
+    ├── ProdutoRepository.java     # interface JpaRepository (Spring Data)
     ├── ProdutoService.java        # regra de negócio
     ├── ProdutoController.java     # rotas REST
     ├── ProdutoResposta.java       # DTO público (formato do JSON)
@@ -64,7 +72,9 @@ JavaScript/TypeScript.
 | `res.json(objeto)` | `return objeto;` | O Jackson serializa sozinho — e o DTO define o formato |
 | Objeto literal / interface TS | `record` / classe | Não existe objeto solto: tudo nasce de um tipo |
 | `require` de singleton | Injeção de dependência pelo construtor | O Spring cria e entrega as dependências |
-| Sequelize (`Product.init`) | JPA/Hibernate (`@Entity`) — próxima etapa | ORM mais opinativo; SQL gerado precisa ser vigiado |
+| Sequelize (`Product.init`, `findAll`) | JPA/Hibernate (`@Entity`, `JpaRepository`) | ORM mais opinativo; consulta nasce do nome do método; SQL gerado precisa ser vigiado |
+| `sync({ alter: true })` | `ddl-auto=update` | Mesmo perigo: em produção quem manda é migration versionada |
+| Seed por script manual | `CommandLineRunner` com guarda de tabela vazia | Roda na subida, nunca sobrescreve dado existente |
 | `null` / `undefined` | `null` + `Optional<T>` | Ausência vira tipo, cobrada pelo compilador |
 | `number` pra dinheiro | `BigDecimal` | Ponto flutuante arredonda centavo errado |
 | Jest + supertest | JUnit 5 + MockMvc | Mesma ideia, outra sintaxe |
@@ -77,8 +87,9 @@ objetos levada a sério e o ecossistema Spring.
 
 ## Próximas etapas
 
-1. **Persistência** — Spring Data JPA + MySQL, `Produto` vira `@Entity`, o
-   repositório em memória vira `JpaRepository` e o catálogo é semeado no banco.
+1. ~~**Persistência** — Spring Data JPA + MySQL, `Produto` vira `@Entity`, o
+   repositório em memória vira `JpaRepository` e o catálogo é semeado no
+   banco.~~ ✅
 2. **CRUD de admin** — criar/editar/excluir produtos com validação (`@Valid`)
    e DTOs de entrada, espelhando o que a API em Node já faz.
 3. **Login e cadastro com JWT** — Spring Security no nível básico, com papel
