@@ -11,11 +11,18 @@ cabeça fresca — e provar a stack com projeto publicado, não com certificado.
 
 ## Estado atual
 
-Em construção, etapa de persistência concluída:
+Em construção, etapa de CRUD de admin concluída:
 
 - `GET /produtos` — lista o catálogo na ordem de cadastro.
 - `GET /produtos/{id}` — detalha um produto; id inexistente devolve 404 em
   formato padronizado.
+- **CRUD de admin**: `POST /produtos` (201 + `Location`), `PUT /produtos/{id}`
+  (substituição inteira) e `DELETE /produtos/{id}` (204). Entrada por DTO
+  próprio (`ProdutoRequisicao`) com validação declarativa (`@Valid`): dado
+  inválido devolve 400 com o mapa campo → problema; slug repetido devolve 409;
+  desconto maior ou igual ao preço devolve 400 pela regra do serviço. As rotas
+  de escrita ainda estão abertas — quem fecha é o login com JWT da próxima
+  etapa.
 - **Persistência de verdade**: `Produto` é `@Entity` (tabela `produtos`, grade
   em `produto_tamanhos`), o repositório é um `JpaRepository` do Spring Data e
   o banco é **MySQL**, configurado por variáveis de ambiente
@@ -39,6 +46,9 @@ mvn package           # gera o .jar executável em target/
 ```bash
 curl http://localhost:8080/produtos
 curl http://localhost:8080/produtos/2
+curl -X POST http://localhost:8080/produtos -H 'Content-Type: application/json' -d '{
+  "nome": "Boné Trucker", "slug": "bone-trucker", "preco": 79.90,
+  "precoComDesconto": 59.90, "estoque": 25, "tamanhos": ["U"] }'
 ```
 
 ## Estrutura
@@ -54,8 +64,11 @@ src/main/java/br/com/larissakcarvalho/digitalstore/
     ├── ProdutoRepository.java     # interface JpaRepository (Spring Data)
     ├── ProdutoService.java        # regra de negócio
     ├── ProdutoController.java     # rotas REST
-    ├── ProdutoResposta.java       # DTO público (formato do JSON)
-    └── ProdutoNaoEncontradoException.java
+    ├── ProdutoResposta.java       # DTO de saída (formato do JSON)
+    ├── ProdutoRequisicao.java     # DTO de entrada com @Valid (criar/editar)
+    ├── ProdutoNaoEncontradoException.java  # 404
+    ├── SlugDuplicadoException.java         # 409
+    └── DadosInvalidosException.java        # 400 (regra cruzada)
 ```
 
 A divisão é a mesma da API em Node — rota → regra → dado — com os nomes que o
@@ -79,6 +92,9 @@ JavaScript/TypeScript.
 | `number` pra dinheiro | `BigDecimal` | Ponto flutuante arredonda centavo errado |
 | Jest + supertest | JUnit 5 + MockMvc | Mesma ideia, outra sintaxe |
 | Middleware de erro | `@RestControllerAdvice` | Declarado por anotação, não registrado na mão |
+| Schema Zod/Joi no `req.body` | `@Valid` + anotações no DTO | Validação colada no campo; 400 lista todos os erros |
+| `findOne` pra checar duplicado | `existsBySlug` / constraint única | Conferência no serviço (409 claro) + banco como última defesa |
+| `produto.update(...)` + `save` | Dirty checking do Hibernate | Entidade gerenciada grava sozinha no commit da transação |
 | `node src/server.js` | `mvn spring-boot:run` / `java -jar` | Servidor embutido: um arquivo só pra rodar |
 
 O que transfere sem mudar: HTTP/REST, SQL/MySQL, Git, testes e a arquitetura
@@ -90,8 +106,8 @@ objetos levada a sério e o ecossistema Spring.
 1. ~~**Persistência** — Spring Data JPA + MySQL, `Produto` vira `@Entity`, o
    repositório em memória vira `JpaRepository` e o catálogo é semeado no
    banco.~~ ✅
-2. **CRUD de admin** — criar/editar/excluir produtos com validação (`@Valid`)
-   e DTOs de entrada, espelhando o que a API em Node já faz.
+2. ~~**CRUD de admin** — criar/editar/excluir produtos com validação (`@Valid`)
+   e DTOs de entrada, espelhando o que a API em Node já faz.~~ ✅
 3. **Login e cadastro com JWT** — Spring Security no nível básico, com papel
    de admin protegendo as rotas de escrita, igual à loja atual.
 4. **Documentação e testes** — Swagger/OpenAPI, testes unitários do serviço e

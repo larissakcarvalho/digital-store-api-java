@@ -23,7 +23,7 @@
 
     <groupId>br.com.larissakcarvalho</groupId>
     <artifactId>digital-store-api-java</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <name>digital-store-api-java</name>
     <description>API da Digital Store refeita em Java e Spring Boot</description>
 
@@ -43,7 +43,7 @@
         </dependency>
 
         <!-- Validação: @Valid, @NotBlank, @Positive etc. nos DTOs de entrada.
-             Entra agora pra já estar no projeto quando o CRUD de admin chegar. -->
+             É ela que faz o @Valid do CRUD de admin funcionar. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>

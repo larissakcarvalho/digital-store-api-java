@@ -29,4 +29,18 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
     /** Catálogo completo na ordem de cadastro (id crescente), como na vitrine. */
     List<Produto> findAllByOrderByIdAsc();
+
+    /**
+     * Slug já está em uso? Consulta derivada do nome de novo:
+     * {@code existsBySlug} vira um SELECT de existência — o serviço usa pra
+     * barrar duplicado com erro claro antes de bater na constraint do banco.
+     */
+    boolean existsBySlug(String slug);
+
+    /**
+     * Slug em uso por OUTRO produto? Na edição, manter o próprio slug é
+     * legítimo; o que não pode é tomar o slug do vizinho. O {@code AndIdNot}
+     * exclui o próprio registro da conferência.
+     */
+    boolean existsBySlugAndIdNot(String slug, Long id);
 }

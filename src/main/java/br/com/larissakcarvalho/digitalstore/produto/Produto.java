@@ -99,14 +99,42 @@ public class Produto {
         this.tamanhos = tamanhos == null ? new ArrayList<>() : new ArrayList<>(tamanhos);
     }
 
+    /**
+     * Aplica os dados editados pelo admin sobre este produto.
+     *
+     * <p>Sem setters soltos de propósito: a edição inteira passa por um método
+     * só, então nunca existe produto "meio atualizado" (nome novo com preço
+     * velho) e a entidade continua dona dos próprios campos. Como a instância
+     * vem do banco dentro de uma transação, o Hibernate percebe as mudanças
+     * sozinho no fim dela (dirty checking) — não precisa chamar save de novo.
+     * O id nunca muda: quem é o produto não se edita.
+     */
+    public void atualizar(String nome, String slug, String descricao, BigDecimal preco,
+            BigDecimal precoComDesconto, int estoque, String imagem, List<String> tamanhos) {
+        this.nome = nome;
+        this.slug = slug;
+        this.descricao = descricao;
+        this.preco = preco;
+        this.precoComDesconto = precoComDesconto == null ? BigDecimal.ZERO : precoComDesconto;
+        this.estoque = estoque;
+        this.imagem = imagem;
+        // Limpa e repovoa a MESMA lista: trocar a referência de uma
+        // @ElementCollection confunde o Hibernate; mutar o conteúdo, não.
+        this.tamanhos.clear();
+        if (tamanhos != null) {
+            this.tamanhos.addAll(tamanhos);
+        }
+    }
+
     /** Verdadeiro quando há promoção ativa (preço com desconto maior que zero). */
     public boolean emPromocao() {
         return precoComDesconto != null && precoComDesconto.signum() > 0;
     }
 
     // Getters no padrão JavaBean (getNome, getPreco...): é o que o JPA e o
-    // Jackson esperam de uma entidade. Sem setters por enquanto — quem altera
-    // produto é o CRUD de admin da próxima etapa, com regra no serviço.
+    // Jackson esperam de uma entidade. Sem setters: quem altera produto é o
+    // método atualizar(...) acima, chamado pelo serviço com as regras já
+    // conferidas.
 
     public Long getId() {
         return id;

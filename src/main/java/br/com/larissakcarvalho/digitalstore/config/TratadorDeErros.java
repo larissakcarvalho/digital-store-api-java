@@ -1,9 +1,15 @@
 package br.com.larissakcarvalho.digitalstore.config;
 
+import br.com.larissakcarvalho.digitalstore.produto.DadosInvalidosException;
 import br.com.larissakcarvalho.digitalstore.produto.ProdutoNaoEncontradoException;
+import br.com.larissakcarvalho.digitalstore.produto.SlugDuplicadoException;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -24,6 +30,14 @@ public class TratadorDeErros {
     public record ErroResposta(int status, String mensagem, LocalDateTime momento) {
     }
 
+    /**
+     * Formato do erro de validação: o mesmo envelope, mais o mapa
+     * campo → problema, pra quem consome apontar o erro no formulário.
+     */
+    public record ErroValidacaoResposta(int status, String mensagem,
+            Map<String, String> campos, LocalDateTime momento) {
+    }
+
     /** Produto inexistente é 404, com a mensagem da exceção de domínio. */
     @ExceptionHandler(ProdutoNaoEncontradoException.class)
     public ResponseEntity<ErroResposta> tratarProdutoNaoEncontrado(
@@ -31,5 +45,53 @@ public class TratadorDeErros {
         ErroResposta corpo = new ErroResposta(
                 HttpStatus.NOT_FOUND.value(), excecao.getMessage(), LocalDateTime.now());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);
+    }
+
+    /** Slug repetido é conflito com o estado atual do catálogo: 409. */
+    @ExceptionHandler(SlugDuplicadoException.class)
+    public ResponseEntity<ErroResposta> tratarSlugDuplicado(SlugDuplicadoException excecao) {
+        ErroResposta corpo = new ErroResposta(
+                HttpStatus.CONFLICT.value(), excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
+    /**
+     * Última linha de defesa do slug único: se duas criações simultâneas
+     * passarem pela conferência do serviço, quem barra é a constraint do
+     * banco — e isso também é 409 pro cliente, não 500.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErroResposta> tratarIntegridade(
+            DataIntegrityViolationException excecao) {
+        ErroResposta corpo = new ErroResposta(
+                HttpStatus.CONFLICT.value(),
+                "Os dados conflitam com um registro existente (slug único).",
+                LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
+    /** Regra de negócio cruzada (desconto >= preço) é dado inválido: 400. */
+    @ExceptionHandler(DadosInvalidosException.class)
+    public ResponseEntity<ErroResposta> tratarDadosInvalidos(DadosInvalidosException excecao) {
+        ErroResposta corpo = new ErroResposta(
+                HttpStatus.BAD_REQUEST.value(), excecao.getMessage(), LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(corpo);
+    }
+
+    /**
+     * Falha do {@code @Valid}: 400 com cada campo errado e o porquê. O Spring
+     * entrega todos os erros de uma vez (não para no primeiro), então o
+     * formulário corrige tudo numa viagem só. LinkedHashMap mantém a ordem
+     * em que os erros foram encontrados.
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErroValidacaoResposta> tratarValidacao(
+            MethodArgumentNotValidException excecao) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        excecao.getBindingResult().getFieldErrors()
+                .forEach(erro -> campos.putIfAbsent(erro.getField(), erro.getDefaultMessage()));
+        ErroValidacaoResposta corpo = new ErroValidacaoResposta(
+                HttpStatus.BAD_REQUEST.value(), "Dados inválidos", campos, LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(corpo);
     }
 }
