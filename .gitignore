@@ -1,0 +1,17 @@
+# Saída do Maven (classes compiladas e o .jar): nunca versionar.
+target/
+
+# Arquivos de IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente locais: segredo nunca vai pro Git.
+.env

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pom.xml é o "package.json" do mundo Java/Maven: declara o projeto, a versão
+  do Java e as dependências. A diferença é que aqui as versões são fixas e o
+  build é mais verboso — em compensação, o que compila na sua máquina compila
+  igual em qualquer outra.
+
+  O bloco <parent> importa o spring-boot-starter-parent, que já fixa versões
+  compatíveis de dezenas de bibliotecas. É o equivalente a um preset bem
+  opinativo: você declara "quero web" e ele escolhe as versões que combinam.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>br.com.larissakcarvalho</groupId>
+    <artifactId>digital-store-api-java</artifactId>
+    <version>0.1.0</version>
+    <name>digital-store-api-java</name>
+    <description>API da Digital Store refeita em Java e Spring Boot</description>
+
+    <properties>
+        <!-- Java 21 é a versão LTS atual: é a que as vagas pedem e a que
+             recebe suporte por anos. -->
+        <java.version>21</java.version>
+    </properties>
+
+    <dependencies>
+        <!-- Web: sobe um servidor embutido (Tomcat) e habilita as rotas REST
+             com @RestController. É o papel que o Express faz no Node, só que
+             com o servidor já dentro da aplicação. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Validação: @Valid, @NotBlank, @Positive etc. nos DTOs de entrada.
+             Entra agora pra já estar no projeto quando o CRUD de admin chegar. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Testes: JUnit 5 + Mockito + MockMvc. O MockMvc chama as rotas
+             sem subir servidor de verdade, parecido com o supertest do Node. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Empacota a aplicação num .jar executável: `mvn package` gera o
+                 arquivo e `java -jar` roda. Sem node_modules, sem PM2. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
