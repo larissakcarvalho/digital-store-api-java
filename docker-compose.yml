@@ -1,4 +1,5 @@
-# MySQL local pra desenvolvimento: `docker compose up -d` sobe o banco com
+# MySQL local pra desenvolvimento (porta só em 127.0.0.1: a rede local
+# não alcança o banco com a credencial padrão de dev): `docker compose up -d` sobe o banco com
 # exatamente as credenciais padrão do application.properties, então a API
 # conecta sem configurar nada. Os valores daqui são só de desenvolvimento
 # local — ambiente de verdade usa variável de ambiente, nunca este arquivo.
@@ -12,7 +13,7 @@ services:
       MYSQL_PASSWORD: digital_store
       MYSQL_ROOT_PASSWORD: root_local
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       # Volume nomeado: os dados sobrevivem a `docker compose down`.
       # Pra zerar o catálogo e resemear, `docker compose down -v`.

@@ -2,6 +2,7 @@ package br.com.larissakcarvalho.digitalstore.produto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -61,9 +62,14 @@ public record ProdutoRequisicao(
 
         @NotNull(message = "estoque é obrigatório")
         @Min(value = 0, message = "estoque não pode ser negativo")
+        @Max(value = 1_000_000, message = "estoque deve ser no máximo 1000000")
         Integer estoque,
 
+        // Imagem é URL https ou caminho local de imagem — nada de http,
+        // esquema estranho (javascript:, data:) ou credencial embutida.
         @Size(max = 500, message = "imagem deve ter no máximo 500 caracteres")
+        @Pattern(regexp = "^(https://[^\\s@]+|/[A-Za-z0-9._/-]+\\.(jpeg|jpg|png|webp|svg))$",
+                message = "imagem deve ser URL https ou caminho local de imagem")
         String imagem,
 
         /** Grade de tamanhos; pode vir vazia (mochila não tem tamanho), cada item não. */

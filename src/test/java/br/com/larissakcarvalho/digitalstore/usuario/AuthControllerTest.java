@@ -1,13 +1,15 @@
 package br.com.larissakcarvalho.digitalstore.usuario;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -106,5 +108,32 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.campos.nome").exists())
                 .andExpect(jsonPath("$.campos.email").exists())
                 .andExpect(jsonPath("$.campos.senha").exists());
+    }
+
+    @Test
+    void cadastroComSenhaCurtaEh400() throws Exception {
+        // Política nova: mínimo de 8 caracteres (antes eram 6).
+        mockMvc.perform(post("/auth/cadastro")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Cliente\",\"email\":\"curta@teste.local\","
+                                + "\"senha\":\"1234567\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.senha").exists());
+    }
+
+    @Test
+    void corsSoLiberaOrigemDaAllowlist() throws Exception {
+        // Front local (padrão da allowlist) lê as respostas no navegador...
+        mockMvc.perform(options("/produtos")
+                        .header("Origin", "http://localhost:4200")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin",
+                        "http://localhost:4200"));
+        // ...origem fora da lista não recebe liberação.
+        mockMvc.perform(options("/produtos")
+                        .header("Origin", "https://site-qualquer.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden());
     }
 }

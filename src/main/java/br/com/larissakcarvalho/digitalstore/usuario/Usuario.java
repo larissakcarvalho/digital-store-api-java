@@ -77,6 +77,11 @@ public class Usuario implements UserDetails {
         return papel;
     }
 
+    /** Promove/rebaixa a conta (usado pelo semeador de admin inicial). */
+    public void setPapel(Papel papel) {
+        this.papel = papel;
+    }
+
     /**
      * Autoridades no formato do Spring Security: o papel vira
      * {@code ROLE_ADMIN}/{@code ROLE_CLIENTE}. É esse prefixo {@code ROLE_}
